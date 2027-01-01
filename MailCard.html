@@ -1,0 +1,204 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MailCard ｜ 絵はがきメール</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f1ec;color:#193e39;font:15px/1.7 system-ui;margin:0 auto;padding:3vw;max-width:1350px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font:italic bold 36px Georgia;margin:0}small,aside{color:#526760;font-size:13px}main{display:grid;grid-template-columns:minmax(320px,36%) 1fr;gap:24px;margin:24px 0}section{background:white;padding:22px;border-radius:16px;min-width:0}label{display:block;font-weight:600;margin-bottom:13px}input,textarea,button{font:inherit;border:1px solid #ccd5cf;border-radius:8px;background:white;padding:8px 11px;color:inherit}input,textarea{display:block;width:100%;font-weight:400;margin-top:4px}textarea{resize:vertical}button{cursor:pointer}button:hover{background:#edf4f1}#save{background:#145849;color:white;width:100%;margin:14px 0 4px}#save:disabled{opacity:.45;cursor:default}article{min-width:0}#card{margin:16px auto;max-width:100%;background:white;border-radius:10px;overflow:hidden;box-shadow:0 5px 18px #183c3510;transition:width .2s}#note{color:#90401b}details{padding:14px 0}summary{cursor:pointer;font-weight:bold}@media(max-width:800px){main{grid-template-columns:1fr}header{flex-wrap:wrap}}
+#guide{font-size:14px;overflow-wrap:anywhere}#guide summary{color:#146556}#guide pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#edf4f1;padding:9px;margin:5px 0;font-size:13px}#guide article{border-top:1px solid #dae4df;padding:10px 0}#guide small{display:block;margin:4px 0}#guide a{pointer-events:none}
+.align{display:flex;gap:4px;margin:0 0 14px;border:0;padding:0;min-width:0}.align label{flex:1;margin:0;position:relative;cursor:pointer}.align input{position:absolute;opacity:0;width:1px}.align span{display:block;text-align:center;padding:5px 0;border:1px solid #ccd5cf;border-radius:7px;font-size:13px}.align input:checked+span{background:#145849;color:white}.align input:focus-visible+span{outline:3px solid #e59a34}label:has(textarea){margin-bottom:5px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}.tools button{font-size:14px}#resetData{color:#913d24}#status{overflow-wrap:anywhere}</style>
+<header><h1>MailCard</h1><small>絵はがきメール　 /　 Apple Mail 用</small></header>
+<div class="tools"><button id="exportData">入力データを書き出す</button><button id="importData">読み込む</button><input hidden style="display:none" type="file" id="fileData" accept=".json,application/json"><button id="resetData">初期設定に戻す</button></div>
+<aside id="status" role="status"></aside>
+<main><section>
+<label>件名<input id="sub" value="新年のご挨拶"></label>
+
+<label>見出し（省略可）<input id="heading" value="謹賀新年"></label>
+<label>表示用画像のURL<input type="url" id="src" placeholder="https://…"></label>
+<label>原寸画像のURL（任意）<input type="url" id="full" placeholder="省略すると表示用と同じ"></label>
+<aside>Dropboxのファイル共有リンクは自動変換します。ログイン不要のHTTPS画像を指定してください。</aside>
+<label>画像の代替テキスト<input id="alt" value="2027年の年賀状"></label>
+<label>宛名（省略可）<textarea rows="2" id="recipient" placeholder="山田 太郎 先生"></textarea></label><fieldset class="align" aria-label="宛名の配置"><label><input type="radio" name="recipientAlign" value="left" checked><span>左寄せ</span></label><label><input type="radio" name="recipientAlign" value="center"><span>中央揃え</span></label><label><input type="radio" name="recipientAlign" value="right"><span>右寄せ</span></label></fieldset>
+<label>本文（省略可）<textarea rows="4" id="body">明けましておめでとうございます。
+本年もよろしくお願い申し上げます。</textarea></label><fieldset class="align" aria-label="本文の配置"><label><input type="radio" name="bodyAlign" value="left"><span>左寄せ</span></label><label><input type="radio" name="bodyAlign" value="center" checked><span>中央揃え</span></label><label><input type="radio" name="bodyAlign" value="right"><span>右寄せ</span></label></fieldset>
+<label>署名（省略可）<textarea rows="2" id="sign"></textarea></label><fieldset class="align" aria-label="署名の配置"><label><input type="radio" name="signAlign" value="left"><span>左寄せ</span></label><label><input type="radio" name="signAlign" value="center"><span>中央揃え</span></label><label><input type="radio" name="signAlign" value="right" checked><span>右寄せ</span></label></fieldset>
+<button id="save" disabled>メールを保存（.eml）</button>
+<aside>宛先は空欄です。自動送信しません。</aside>
+<aside>Markdown（マークダウン）は、文字に記号を添えて太字やリンクなどを指定する書き方です。普通の文章だけでも送れます。</aside>
+<details id="guide"><summary>Markdown の使い方・表示例・年賀状の文例</summary>
+<p>見出し・宛名・本文・署名で使えます。下の「入力」のように半角記号を付けると、本文プレビューで仕上がりを確認できます。件名と画像の代替テキストには記号がそのまま表示されます。</p>
+<div id="examples"></div>
+<p>行頭の記号と文章の間には半角スペースを入れます。改行はそのまま反映されます。段落の間を空けるには、空行を1行入れてください。</p>
+<b>年賀状の本文例</b>
+<div id="sample"></div>
+<aside>リンクは [表示する文字](URL) の順です。URLには https://、http://、mailto: が使えます。画像は専用のURL欄で指定してください。表・複雑な入れ子・生のHTMLには対応していません。このガイドはメールには入りません。</aside></details>
+</section><article><nav><b>本文プレビュー</b><button id="size">スマホ幅で見る</button></nav>
+<div id="card"></div>
+<button id="load">外部画像を読み込む</button>
+<p id="note" role="status"></p>
+<aside>画像の読み込み時とリンクを開くときに外部サイトへ接続します。宛名や画像URLを含む入力内容と配置はこのブラウザに自動保存されます。別のブラウザやファイルに移る前にJSONを書き出してください。復元後は「外部画像を読み込む」で画像を確認してください。</aside>
+<details open><summary>Apple Mail で送る手順</summary>
+<ol><li>画像を読み込み、表示とリンク先を確認します。原寸画像は別のURLも指定できます。</li>
+<li>保存した MailCard.eml を「メール」で開きます。閲覧画面の場合は「メッセージ」→「もう一度送信」で編集画面を開きます。使えない場合はファイルをメールのローカルメールボックスにドラッグし、取り込んだメールを選んで同じ操作を試してください。</li>
+<li>送信元と署名の重複を確認し、まず自分宛てに送信します。受信したメールで ⌥⌘U を押してソースを開き、image/jpeg や image/png などの画像パートが追加されていないか確認してください。本文の符号化によってはURLが直接読めません。</li></ol>
+メール側の再編集で形式が変わることがあります。画像が非表示の場合に備え、閲覧リンクも本文に入ります。共有リンクは転送先からも開けます。</details>
+</article></main>
+<script>
+const $=id=>document.getElementById(id), val=id=>$(id).value.trim()
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+function inlineMD(str,plain=false){
+ const out=plain?x=>x:esc
+ const pattern=/\x60([^\x60]+)\x60|\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s<>"]+?)\)|(\*\*|~~|\*)(.+?)\4/gi
+ let result='',i=0
+ for(const m of str.matchAll(pattern)){
+  result+=out(str.slice(i,m.index))
+  const tag=m[1]?'code':m[4]==='**'?'strong':m[4]==='~~'?'s':'em'
+  if(m[2])result+=plain?m[2]+' ('+m[3]+')':'<a style="color:#176453" href="'+esc(m[3])+'" target="_blank" rel="noreferrer">'+esc(m[2])+'</a>'
+  else result+=plain?(m[1]||m[5]):'<'+tag+'>'+esc(m[1]||m[5])+'</'+tag+'>'
+  i=m.index+m[0].length
+ }
+ return result+out(str.slice(i))
+}
+function md(id,plain=false){
+ return mdText(val(id),plain)
+}
+function mdText(value,plain=false){
+ const rows=value.split('\n')
+ if(plain)return rows.map(x=>inlineMD(x.replace(/^#{1,3}\s+/,''),true)).join('\r\n')
+ let result='',list='',prev=false
+ for(const x of rows){
+  const m=x.match(/^([-*+]|\d+\.|#{1,3}|>)\s+(.+)$/)
+  const marker=m?m[1]:'',txt=inlineMD(m?m[2]:x)
+  const kind=/^\d/.test(marker)?'ol':/^[-*+]$/.test(marker)?'ul':''
+  if(list!==kind){
+   if(list)result+='</'+list+'>'
+   if(kind)result+='<'+kind+' style="list-style-position:inside;margin:8px 0;padding:0">'
+   list=kind
+  }
+  if(kind)result+='<li>'+txt+'</li>'
+  else if(marker=='>')result+='<blockquote style="border-left:3px solid #adc7bd;padding-left:12px;margin:8px">'+txt+'</blockquote>'
+  else if(marker)result+='<div style="font-size:'+(30-marker.length*3)+'px;font-weight:bold">'+txt+'</div>'
+  else result+=(prev?'<br>':'')+txt
+  prev=!marker
+ }
+ return result+(list?'</'+list+'>':'')
+}
+function example(title,value){
+ const box=document.createElement('article')
+ const preview=mdText(value)
+ box.innerHTML='<b>'+title+'</b><small>入力</small><pre>'+esc(value)+'</pre><small>表示例</small>'+preview
+ box.querySelectorAll('a').forEach(a=>a.removeAttribute('href'))
+ return box
+}
+for(const [name,value] of [
+ ['太字','**謹賀新年**'],['斜体','*Happy New Year!*'],['取り消し線','~~旧日程~~'],['等幅文字','`MailCard`'],['リンク','[作品を見る](https://example.com)'],['見出し（大・中・小）','# 近況報告\n## 仕事\n### 新しい授業'],['箇条書き','- 初詣\n- 書き初め'],['番号付きリスト','1. 昨年のご報告\n2. 今年の抱負'],['引用','> 一年の計は元旦にあり']
+])$('examples').append(example(name,value))
+$('sample').append(example('','**明けましておめでとうございます。**\n\n昨年は大変お世話になりました。\n本年もどうぞよろしくお願いいたします。'))
+function url(s){
+ if(!s)return ''
+ const u=new URL(s)
+ if(u.protocol!=='https:'||u.username||u.password)throw Error()
+ if(['dropbox.com','www.dropbox.com'].includes(u.hostname)){
+ if(!/^\/(s\/|scl\/fi\/)/.test(u.pathname))throw Error()
+ u.searchParams.delete('dl');u.searchParams.set('raw','1')
+ }
+ return u.href
+}
+let loaded='', small=false
+function block(id){
+ if(!val(id))return ''
+ const align=document.querySelector('input[name="'+id+'Align"]:checked').value
+ return '<div align="'+align+'" style="text-align:'+align+';padding:16px 16px 0">'+md(id)+'</div>'
+}
+function render(){
+ let src='',full='',error=''
+ try{src=url(val('src'));full=url(val('full'))||src}catch{error='HTTPSの画像URLを確認してください。Dropboxはファイル単体の共有リンクを使います。'}
+ if(!src||src!==loaded)loaded=''
+ const link=esc(full),alt=esc(val('alt')||'画像')
+ const pic=loaded?'<a target="_blank" rel="noreferrer" href="'+link+'"><img referrerpolicy="no-referrer" alt="'+alt+'" width="700" style="display:block;width:100%;max-width:700px;height:auto" src="'+esc(src)+'"></a>':'<div style="padding:65px 10px;background:#e5ede8;color:#45675c">画像の表示位置</div>'
+ const html='<div lang="ja" style="margin:auto;max-width:700px;text-align:center;color:#223d38;font:16px/1.9 sans-serif;overflow-wrap:anywhere">' +
+  (val('heading')?'<div style="padding:24px;font:28px serif">'+md('heading')+'</div>':'')+pic+
+  ['recipient','body','sign'].map(block).join('')+
+  '<div style="padding:1px 16px">' +(full?'<p><a style="color:#176453;font-size:14px" target="_blank" rel="noreferrer" href="'+link+'">画像をブラウザで開く</a></p>':'')+'</div></div>'
+ $('card').innerHTML=html
+ $('note').textContent=error||(!val('sub')?'件名を入力してください。':!src?'表示用画像のURLを入力してください。':!loaded?'画像を読み込んでください。':'')
+ $('save').disabled=true
+ const img=$('card').querySelector('img')
+ if(img){
+ img.onload=()=>{if(img.isConnected&&!error&&val('sub'))$('save').disabled=false}
+ img.onerror=()=>{if(img.isConnected)$('note').textContent='画像を表示できません。共有権限と直リンクを確認してください。'}
+ }
+ return {html,full}
+}
+function b64(s){return btoa(Array.from(new TextEncoder().encode(s),n=>String.fromCharCode(n)).join(''))}
+function subject(s){
+ let a=[],part=''
+ for(const c of s){if(b64(part+c).length>56){a.push(part);part=''}part+=c}
+ return [...a,part].map(p=>'=?UTF-8?B?'+b64(p)+'?=').join('\r\n ')
+}
+function mail({html,full}){
+ const boundary='MC_'+crypto.randomUUID()
+ const part=(type,s)=>['--'+boundary,'Content-Type: text/'+type+'; charset=UTF-8','Content-Transfer-Encoding: base64','',b64(s).match(/.{1,76}/g).join('\r\n')]
+ return ['X-Unsent: 1','Date: '+new Date().toUTCString(),'Subject: '+subject(val('sub')),'MIME-Version: 1.0','Content-Type: multipart/alternative; boundary="'+boundary+'"','',...part('plain',[md('heading',true),(val('alt')||'画像')+' '+full,md('recipient',true),md('body',true),md('sign',true)].filter(Boolean).join('\r\n\r\n')),...part('html','<!doctype html><html lang="ja"><meta charset="utf-8"><body>'+html+'</body></html>'),'--'+boundary+'--',''].join('\r\n')
+}
+$('save').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([mail(render())],{type:'message/rfc822'}))
+ a.download='MailCard.eml';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('load').onclick=()=>{try{loaded=url(val('src'))}catch{loaded=''}render()}
+$('size').onclick=()=>{small=!small;$('card').style.width=small?'375px':'100%';$('size').textContent=small?'標準幅に戻す':'スマホ幅で見る'}
+const key='MailCard.draft.v1'
+const fields=['sub','heading','src','full','alt','recipient','body','sign']
+const aligns=['recipientAlign','bodyAlign','signAlign']
+function snapshot(){
+ const data={format:'MailCard',version:1}
+ for(const id of fields)data[id]=$(id).value
+ for(const name of aligns)data[name]=document.querySelector('input[name="'+name+'"]:checked').value
+ return data
+}
+const defaults=snapshot()
+function decodeDraft(raw){
+ const d=JSON.parse(raw)
+ if(d?.format!=='MailCard'||d.version!==1||!fields.every(id=>typeof d[id]==='string')||!aligns.every(k=>['left','center','right'].includes(d[k])))throw Error()
+ return d
+}
+function applyDraft(d){
+ for(const id of fields)$(id).value=d[id]
+ for(const name of aligns)document.querySelector('input[name="'+name+'"][value="'+d[name]+'"]').checked=true
+ loaded=''
+}
+function statusText(text){$('status').textContent=text}
+function persist(message='自動保存しました'){
+ try{localStorage.setItem(key,JSON.stringify(snapshot()));statusText(message+'　'+new Date().toLocaleTimeString('ja-JP'))}
+ catch{statusText('自動保存できません。入力データをJSONに書き出してください。')}
+}
+$('resetData').onclick=()=>{
+ if(!confirm('入力内容と自動保存データを初期設定に戻しますか？ 必要なデータは先に書き出してください。'))return
+ applyDraft(defaults)
+ try{localStorage.removeItem(key);statusText('初期設定に戻しました。入力すると自動保存します。')}
+ catch{statusText('画面を初期設定に戻しましたが、ブラウザの保存データを削除できませんでした。')}
+ render()
+}
+$('exportData').onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}))
+ a.download='MailCard-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json'
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+$('importData').onclick=()=>$('fileData').click()
+$('fileData').onchange=async()=>{
+ const f=$('fileData').files[0]
+ if(!f)return
+ $('fileData').value=''
+ let data
+ try{data=decodeDraft(await f.text())}catch{statusText('読み込めません。MailCardで書き出したJSONを選択してください。');return}
+ if(!confirm('現在の入力内容と自動保存データを読み込んだ内容で置き換えますか？'))return
+ applyDraft(data);persist('読み込んで保存しました');render()
+}
+document.querySelector('section').oninput=()=>{persist();render()}
+try{
+ const raw=localStorage.getItem(key)
+ if(raw!==null){applyDraft(decodeDraft(raw));statusText('前回の入力を復元しました。')}
+ else statusText('入力するとこのブラウザに自動保存します。')
+}catch{statusText('保存データを読み込めません。入力後に保存状況をご確認ください。')}
+render()
+</script></html>
